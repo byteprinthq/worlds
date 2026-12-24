@@ -1,0 +1,734 @@
+/* Your classes start with worldx: so they never touch the panel's. The colours are the panel's, so every theme fits. */
+@import 'tailwindcss/theme.css' layer(theme) prefix(worldx);
+@import 'tailwindcss/utilities.css' layer(utilities) prefix(worldx);
+@import '@pterodactyl/sdk/theme.css';
+@source './**/*.{ts,tsx}';
+
+@layer components {
+    .worldx-page,
+    .worldx-form {
+        /* Quiet, and still easy to read on every theme. */
+        --worldx-quiet: color-mix(in oklab, var(--foreground) 88%, var(--card));
+    }
+    .worldx-page,
+    .worldx-view {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        min-width: 0;
+    }
+    .worldx-page button,
+    .worldx-page label,
+    .worldx-form label,
+    .worldx-form button,
+    .worldx-plain {
+        /* The panel's own classes come later, so only this reaches them. */
+        text-transform: none !important;
+    }
+    .worldx-page {
+        /* The panel's round button for the console floats over the lower corner. */
+        padding-bottom: 5rem;
+    }
+    .worldx-page button {
+        min-height: 2.5rem;
+    }
+    .worldx-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .worldx-plain {
+        min-height: 2.5rem;
+    }
+    .worldx-menu {
+        max-width: min(18rem, calc(100vw - 2rem));
+    }
+    .worldx-why {
+        font-size: 0.875rem;
+        color: var(--worldx-quiet);
+    }
+    .worldx-full {
+        margin: 0;
+    }
+    .worldx-quiet {
+        color: var(--worldx-quiet);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+    .worldx-number {
+        font-variant-numeric: tabular-nums;
+    }
+    [dir='rtl'] .worldx-turn {
+        /* The same property as the extension Languages uses, so that both together do not turn it twice. */
+        scale: -1 1;
+    }
+    .worldx-wait {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        padding-block: 4rem;
+        color: var(--worldx-quiet);
+    }
+    .worldx-box {
+        min-width: 0;
+        padding: 1.1rem 1.25rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--card);
+        color: var(--card-foreground);
+    }
+    .worldx-trouble,
+    .worldx-unread {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+    }
+    .worldx-empty {
+        padding-block: 3rem;
+        text-align: center;
+    }
+    .worldx-empty h2 {
+        margin-bottom: 0.35rem;
+        font-size: 1.125rem;
+        font-weight: 600;
+    }
+    .worldx-empty p {
+        color: var(--worldx-quiet);
+    }
+    .worldx-note {
+        padding: 0.7rem 0.9rem;
+        border: 1px solid color-mix(in oklab, var(--warning) 55%, var(--border));
+        border-radius: 0.6rem;
+        font-size: 0.9375rem;
+        overflow-wrap: anywhere;
+    }
+    .worldx-alarm {
+        display: grid;
+        gap: 0.6rem;
+        padding: 0.7rem 0.9rem;
+        border: 1px solid var(--destructive);
+        border-radius: 0.6rem;
+        font-size: 0.9375rem;
+        overflow-wrap: anywhere;
+    }
+
+    /* A world */
+    .worldx-list {
+        transition: opacity 160ms ease-out;
+    }
+    .worldx-list[aria-busy='true'] {
+        opacity: 0.55;
+    }
+    .worldx-list {
+        display: grid;
+        gap: 0.9rem;
+    }
+    .worldx-world {
+        display: grid;
+        gap: 1.1rem;
+        transition: border-color 160ms ease-out;
+    }
+    .worldx-world-active {
+        border-color: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .worldx-world-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+    }
+    .worldx-world-names {
+        flex: 1 1 12rem;
+        min-width: 0;
+    }
+    .worldx-world-name {
+        font-size: 1.25rem;
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+    .worldx-world-state {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.875rem;
+    }
+    .worldx-dot {
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: var(--muted-foreground);
+    }
+    .worldx-dot-on {
+        background: var(--success);
+    }
+    .worldx-more {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding-inline: 0.8rem;
+        border-radius: 0.5rem;
+        color: var(--foreground);
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: background-color 140ms ease-out, transform 140ms ease-out;
+    }
+    .worldx-more:hover {
+        background: color-mix(in oklab, var(--foreground) 7%, transparent);
+    }
+    .worldx-facts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+        gap: 0.9rem 1.25rem;
+    }
+    .worldx-fact {
+        min-width: 0;
+    }
+    .worldx-fact dt {
+        color: var(--worldx-quiet);
+        font-size: 0.8125rem;
+    }
+    .worldx-fact dd {
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        overflow-wrap: anywhere;
+    }
+    .worldx-fact small {
+        display: block;
+        color: var(--worldx-quiet);
+        font-size: 0.8125rem;
+        font-weight: 400;
+    }
+    .worldx-fact small.worldx-warn,
+    .worldx-field small.worldx-wrong {
+        color: color-mix(in oklab, var(--destructive) 55%, var(--foreground));
+    }
+    .worldx-page .worldx-seed {
+        min-height: 0;
+        border-radius: 0.3rem;
+        text-align: start;
+        text-decoration: underline;
+        text-decoration-color: var(--border);
+        text-underline-offset: 4px;
+        overflow-wrap: anywhere;
+        cursor: copy;
+        transition: text-decoration-color 140ms ease-out;
+    }
+    .worldx-page .worldx-seed:hover {
+        text-decoration-color: currentColor;
+    }
+    @media (pointer: coarse), (width < 40rem) {
+        .worldx-page .worldx-seed {
+            min-height: 2.5rem;
+        }
+        .worldx-fact:last-child {
+            grid-column: 1 / -1;
+        }
+    }
+
+    /* How the size is spread */
+    .worldx-space {
+        display: grid;
+        gap: 0.55rem;
+    }
+    .worldx-counting {
+        animation: worldx-breathe 1.4s ease-in-out infinite alternate;
+    }
+    .worldx-bar {
+        display: flex;
+        gap: 2px;
+        height: 0.5rem;
+        overflow: hidden;
+        border-radius: 0.25rem;
+    }
+    .worldx-share {
+        flex: 0 1 auto;
+        min-width: 3px;
+    }
+    .worldx-share-0 {
+        background: var(--primary);
+    }
+    .worldx-share-1 {
+        background: color-mix(in oklab, var(--primary) 62%, var(--foreground));
+    }
+    .worldx-share-2 {
+        background: color-mix(in oklab, var(--primary) 26%, var(--foreground));
+    }
+    .worldx-share-3 {
+        background: color-mix(in oklab, var(--primary) 55%, var(--background));
+    }
+    .worldx-share-rest {
+        background: var(--muted-foreground);
+    }
+    .worldx-shares,
+    .worldx-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.25rem 1.1rem;
+        font-size: 0.875rem;
+    }
+    .worldx-shares li:not(.worldx-total) .worldx-number {
+        color: var(--worldx-quiet);
+    }
+    .worldx-total {
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .worldx-key {
+        display: inline-block;
+        width: 0.65rem;
+        height: 0.65rem;
+        margin-inline-end: 0.35rem;
+        border-radius: 0.2rem;
+    }
+    .worldx-space .worldx-quiet {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 1rem;
+    }
+
+    /* What goes on, and how it went */
+    .worldx-progress {
+        display: grid;
+        gap: 0.7rem;
+        border-color: var(--primary);
+    }
+    .worldx-progress h2,
+    .worldx-outcome h2 {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+    .worldx-progress-head,
+    .worldx-progress-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.4rem 1rem;
+    }
+    .worldx-track {
+        overflow: hidden;
+        height: 0.4rem;
+        border-radius: 0.2rem;
+        background: color-mix(in oklab, var(--foreground) 14%, transparent);
+    }
+    .worldx-track span {
+        display: block;
+        height: 100%;
+        border-radius: 0.2rem;
+        background: var(--primary);
+        transform-origin: left;
+        transition: transform 220ms ease-out;
+    }
+    .worldx-track:dir(rtl) span {
+        transform-origin: right;
+    }
+    .worldx-outcome {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.5rem;
+        animation: worldx-come 180ms ease-out;
+    }
+    .worldx-outcome-bad {
+        border-color: var(--destructive);
+    }
+    .worldx-outcome-text {
+        flex: 1 1 16rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    /* Lists below the worlds */
+    .worldx-part {
+        display: grid;
+        gap: 0.6rem;
+        margin-top: 0.75rem;
+        min-width: 0;
+    }
+    .worldx-part > h2,
+    .worldx-history summary {
+        font-size: 1.0625rem;
+        font-weight: 600;
+    }
+    .worldx-history summary {
+        display: list-item;
+        padding-block: 0.5rem;
+        cursor: pointer;
+    }
+    .worldx-history[open] summary {
+        margin-bottom: 0.5rem;
+    }
+    .worldx-rows {
+        padding-block: 0;
+    }
+    .worldx-rows > li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.25rem;
+        padding-block: 0.75rem;
+    }
+    .worldx-rows > li + li {
+        border-top: 1px solid var(--border);
+    }
+    .worldx-row-text {
+        display: grid;
+        flex: 1 1 13rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .worldx-row-text strong {
+        font-weight: 500;
+    }
+
+    /* Settings and map */
+    .worldx-view-head h2 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+    .worldx-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        color: var(--worldx-quiet);
+        font-size: 0.875rem;
+        transition: color 140ms ease-out;
+    }
+    .worldx-back:hover {
+        color: var(--foreground);
+    }
+    .worldx-settings {
+        display: grid;
+        gap: 1rem;
+        min-width: 0;
+    }
+    .worldx-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+        gap: 1.1rem 1.25rem;
+    }
+    .worldx-wide,
+    .worldx-spawn {
+        grid-column: 1 / -1;
+        min-width: 0;
+    }
+    .worldx-spawn legend {
+        margin-bottom: 0.35rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    .worldx-spawn > div {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.75rem;
+        max-width: 34rem;
+    }
+    .worldx-spawn label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+    .worldx-spawn label > span {
+        color: var(--worldx-quiet);
+        font-size: 0.875rem;
+    }
+    .worldx-rules > li {
+        flex-wrap: nowrap;
+    }
+    .worldx-rules > li > .worldx-row-text {
+        flex: 1 1 0;
+    }
+    .worldx-id {
+        color: var(--worldx-quiet);
+        font-family: var(--font-mono, monospace);
+        font-size: 0.75rem;
+    }
+    .worldx-changed .worldx-row-text > span {
+        color: color-mix(in oklab, var(--primary) 45%, var(--foreground));
+        font-weight: 500;
+    }
+    .worldx-rule-number {
+        flex: none;
+        width: 7.5rem;
+    }
+    .worldx-savebar {
+        position: sticky;
+        bottom: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1rem;
+        padding: 0.7rem 0.7rem 0.7rem 1.1rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--popover);
+        color: var(--popover-foreground);
+        box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+        animation: worldx-come 180ms ease-out;
+    }
+    .worldx-picks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .worldx-pick {
+        padding-inline: 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        background: var(--card);
+        color: var(--foreground);
+        font-size: 0.875rem;
+        transition: border-color 140ms ease-out, transform 140ms ease-out;
+    }
+    .worldx-pick:hover {
+        border-color: var(--worldx-quiet);
+    }
+    .worldx-pick:active,
+    .worldx-more:active,
+    .worldx-back:active {
+        transform: scale(0.97);
+    }
+    .worldx-pick[aria-pressed='true'] {
+        border-color: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .worldx-map {
+        display: grid;
+        gap: 0.7rem;
+        min-width: 0;
+    }
+    .worldx-map-frame {
+        overflow: auto;
+        max-height: 36rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: var(--background);
+    }
+    .worldx-map-inner {
+        position: relative;
+        margin-inline: auto;
+    }
+    .worldx-map-inner img,
+    .worldx-map-inner svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+    }
+    .worldx-map-inner img {
+        image-rendering: pixelated;
+    }
+    .worldx-region {
+        fill: color-mix(in oklab, var(--foreground) 32%, transparent);
+        stroke: var(--background);
+        stroke-width: 1px;
+        vector-effect: non-scaling-stroke;
+        transition: fill 160ms ease-out;
+    }
+    .worldx-over .worldx-region {
+        fill: transparent;
+        stroke: transparent;
+    }
+    /* Without a picture these are only outlines, so nobody takes them for land. */
+    .worldx-bare .worldx-region {
+        fill: transparent;
+        stroke: color-mix(in oklab, var(--foreground) 45%, transparent);
+    }
+    .worldx-bare .worldx-region-safe {
+        stroke: var(--success);
+    }
+    .worldx-bare .worldx-region-goes {
+        fill: color-mix(in oklab, var(--destructive) 62%, transparent);
+    }
+    .worldx-bare[data-choosing='true'] .worldx-region-unsure {
+        fill: color-mix(in oklab, var(--warning) 50%, transparent);
+    }
+    .worldx-region-goes,
+    .worldx-over .worldx-region-goes {
+        fill: color-mix(in oklab, var(--destructive) 62%, transparent);
+    }
+    .worldx-region-unsure,
+    .worldx-over[data-choosing='true'] .worldx-region-unsure {
+        fill: color-mix(in oklab, var(--warning) 50%, transparent);
+    }
+    .worldx-region-safe,
+    .worldx-over[data-choosing='true'] .worldx-region-safe {
+        fill: color-mix(in oklab, var(--success) 24%, transparent);
+    }
+    .worldx-region-at,
+    .worldx-over .worldx-region-at {
+        stroke: var(--foreground);
+        stroke-width: 2px;
+    }
+    .worldx-key-goes {
+        background: var(--destructive);
+    }
+    .worldx-key-safe {
+        background: var(--success);
+    }
+    .worldx-key-unsure {
+        background: var(--warning);
+    }
+    .worldx-map-foot,
+    .worldx-trim-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem 1.25rem;
+    }
+    .worldx-map-foot > p {
+        flex: 1 1 14rem;
+    }
+    .worldx-trim {
+        display: grid;
+        gap: 0.8rem;
+    }
+    .worldx-trim h3 {
+        font-weight: 600;
+    }
+
+    /* Questions */
+    .worldx-form {
+        display: grid;
+        gap: 1.1rem;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .worldx-form-text {
+        display: grid;
+        gap: 0.6rem;
+        max-width: 60ch;
+    }
+    .worldx-field {
+        display: grid;
+        align-content: start;
+        gap: 0.35rem;
+        min-width: 0;
+    }
+    .worldx-field > label:first-child {
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    .worldx-field small,
+    .worldx-choice small {
+        color: var(--worldx-quiet);
+        font-size: 0.8125rem;
+        line-height: 1.45;
+    }
+    .worldx-two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+        gap: 1rem;
+    }
+    .worldx-choices {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+        gap: 0.6rem;
+        min-width: 0;
+    }
+    .worldx-choices legend {
+        margin-bottom: 0.4rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+    .worldx-choice,
+    .worldx-file {
+        position: relative;
+        display: flex;
+        gap: 0.6rem;
+        min-height: 2.75rem;
+        padding: 0.65rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 0.6rem;
+        cursor: pointer;
+        transition: border-color 140ms ease-out;
+    }
+    .worldx-choice:hover,
+    .worldx-file:hover {
+        border-color: var(--worldx-quiet);
+    }
+    .worldx-choice:has(:checked),
+    .worldx-file-set {
+        border-color: var(--primary);
+        box-shadow: inset 0 0 0 1px var(--primary);
+    }
+    .worldx-choice:has(:focus-visible),
+    .worldx-file:has(:focus-visible) {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+    .worldx-choice input,
+    .worldx-file input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+    .worldx-choice > span {
+        display: grid;
+        align-content: start;
+        gap: 0.1rem;
+    }
+    .worldx-choice strong {
+        font-size: 0.9375rem;
+        font-weight: 500;
+    }
+    .worldx-file {
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        border-style: dashed;
+    }
+    .worldx-file-set {
+        border-style: solid;
+    }
+    .worldx-check {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        min-height: 2.5rem;
+        cursor: pointer;
+    }
+    .worldx-sending {
+        display: grid;
+        gap: 0.4rem;
+        font-size: 0.875rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    @keyframes worldx-come {
+        from {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+    }
+    @keyframes worldx-breathe {
+        to {
+            opacity: 0.5;
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .worldx-page *,
+        .worldx-form * {
+            animation: none !important;
+            transition: none !important;
+        }
+    }
+}

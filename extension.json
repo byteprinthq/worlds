@@ -1,0 +1,20 @@
+{
+  "id": "worlds",
+  "name": "Worlds",
+  "version": "1.0.0",
+  "author": "Zrzur",
+  "license": "PolyForm-Perimeter-1.0.0",
+  "icon": "art/icon.png",
+  "description": "See, switch, make, copy, download, upload and clean up the worlds of a Minecraft server, with a way back.",
+  "provider": "Worlds\\WorldsProvider",
+  "autoload": { "Worlds\\": "php/" },
+  "requires": { "panel": "^2.0", "php": "^8.3", "sdk": "^2.0" },
+  "ui": {
+    "entry": "dist/client.js",
+    "mode": "native",
+    "prefix": "worldx",
+    "screens": [
+      { "id": "main", "area": "server", "path": "worlds", "permission": ["ext.worlds.view"], "nav": { "label": "Worlds", "icon": "earth", "order": 46 }, "when": { "runtime": true } }
+    ]
+  }
+}

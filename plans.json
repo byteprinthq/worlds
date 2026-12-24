@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "games": [
+    "minecraft-java",
+    "minecraft-bedrock"
+  ],
+  "closing": "stays",
+  "limits": {
+    "worlds": {
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "none": 0,
+      "unit": ""
+    },
+    "upload": {
+      "type": "number",
+      "min": 0,
+      "max": 100000,
+      "default": 0,
+      "none": 0,
+      "unit": "MB"
+    },
+    "download": {
+      "type": "switch",
+      "default": true
+    }
+  }
+}
