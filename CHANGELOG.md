@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- The sentence about the closed folder is in the language of the person
+
 ## 1.0.0
 
 - A world arranged for other software than the server runs is said so, on its card and before it is used. Using a world of Paper on Vanilla, Fabric, Quilt, Forge or NeoForge (Minecraft 26.1 and newer) keeps a copy of it as it is and puts its files where the game looks; a world used on Paper is copied first, because Paper rearranges it
