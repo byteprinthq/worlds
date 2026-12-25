@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'leave_page' => 'You have unsaved changes. Leave this page?',
     'of_full' => ':num of :most worlds used. Delete a world to make room, or ask the administrator for more.',
     'full_short' => ':num of :most worlds used. Delete one first.',
     'download_closed' => 'Downloading worlds is switched off for this server. The administrator can allow it.',

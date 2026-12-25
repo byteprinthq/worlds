@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Input, NumberInput, Select, Switch, toast } from '@pterodactyl/sdk';
+import { Button, Input, NumberInput, Select, Switch, toast, useNavigationBlocker } from '@pterodactyl/sdk';
 import { ArrowLeft } from 'lucide-react';
 import { api, type Difficulty, type Mode, type Weather, type Wishes, type World } from './api';
 import { Field, difficulties, modes } from './Ask';
 import type { Shared } from './Page';
 import { apart, useWords } from './words';
+import { sure } from './step';
 
 /** The rules people change most, by the names they had and have. */
 const usual: Record<string, string> = {
@@ -63,6 +64,7 @@ export function Settings({ world, shared }: { world: World; shared: Shared }) {
     const [x, y, z] = wishes.spawn ?? now.spawn ?? [0, 64, 0];
     const place = (at: number, value: number | null) => wish({ spawn: [x, y, z].map((one, n) => (n === at ? (value ?? 0) : one)) });
     const changes = Object.keys(wishes).filter((key) => key !== 'rules').length + Object.keys(wishes.rules ?? {}).length;
+    useNavigationBlocker(changes > 0, { confirm: sure(t('leave_page')) });
 
     const save = async () => {
         setSending(true);

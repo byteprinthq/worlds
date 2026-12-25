@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'leave_page' => 'Tes modifications ne sont pas enregistrées. Quitter la page ?',
     'of_full' => ':num mondes sur :most utilisés. Supprimez un monde pour faire de la place, ou demandez-en plus à l’administrateur.',
     'full_short' => ':num mondes sur :most utilisés. Supprimez-en un d’abord.',
     'download_closed' => 'Le téléchargement des mondes est désactivé pour ce serveur. L’administrateur peut l’autoriser.',

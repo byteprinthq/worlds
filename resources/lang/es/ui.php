@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'leave_page' => 'Tus cambios no están guardados. ¿Salir de la página?',
     'of_full' => ':num de :most mundos en uso. Elimina un mundo para hacer sitio o pide más al administrador.',
     'full_short' => ':num de :most mundos en uso. Elimina uno primero.',
     'download_closed' => 'La descarga de mundos está desactivada en este servidor. El administrador puede permitirla.',

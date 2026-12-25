@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'leave_page' => '你的更改尚未保存。要离开页面吗？',
     'of_full' => '世界已用 :num / :most。请删除一个世界腾出位置，或向管理员申请更多。',
     'full_short' => '世界已用 :num / :most。请先删除一个。',
     'download_closed' => '此服务器已关闭世界下载。管理员可以开启。',

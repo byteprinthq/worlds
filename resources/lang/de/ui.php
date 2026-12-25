@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'leave_page' => 'Deine Änderungen sind nicht gespeichert. Seite verlassen?',
     'of_full' => ':num von :most Welten belegt. Lösche eine Welt, um Platz zu schaffen, oder bitte den Administrator um mehr.',
     'full_short' => ':num von :most Welten belegt. Lösche zuerst eine.',
     'download_closed' => 'Das Herunterladen von Welten ist für diesen Server abgeschaltet. Der Administrator kann es erlauben.',

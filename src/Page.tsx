@@ -9,6 +9,7 @@ import { Outcome, Progress } from './Progress';
 import { Settings } from './Settings';
 import { useWords } from './words';
 import { WorldCard } from './World';
+import { useStep } from './step';
 
 export interface Shared {
     server: string;
@@ -24,7 +25,10 @@ export default function Page() {
     const { uuid, identifier } = useCurrentServerRequired().attributes;
     const { t, dir, silent, lost, problem } = useWords();
     const client = useQueryClient();
-    const [view, setView] = useState<View>({ what: 'list' });
+    const [view, setView] = useStep<View>({ what: 'list' }, (one) => (one.what === 'list' ? '' : `${one.what}-${one.world}`), (name) => {
+        const [, what, world] = /^(settings|map)-(.+)$/.exec(name) ?? [];
+        return world ? { what: what as 'settings' | 'map', world } : undefined;
+    });
     const [question, setQuestion] = useState<Question | null>(null);
     const top = useRef<HTMLDivElement>(null);
 
