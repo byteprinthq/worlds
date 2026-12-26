@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Worlds;
 
-use Pterodactyl\Exceptions\Extensions\InvalidExtensionException;
-use Illuminate\Support\Facades\Schema;
-use Pterodactyl\Events\Extensions\ExtensionRemoving;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Translation\FileLoader;
+use Pterodactyl\Events\Extensions\ExtensionRemoving;
+use Pterodactyl\Exceptions\Extensions\InvalidExtensionException;
 use Pterodactyl\Extensions\ExtensionProvider;
 use Pterodactyl\Services\Extensions\ExtensionSettingsDefinition;
 
@@ -48,10 +48,14 @@ final class WorldsProvider extends ExtensionProvider
             throw_if(Schema::hasTable('worldx_kept') && Kept::query()->exists(), InvalidExtensionException::class, trans('ext-worlds::ui.removing_kept'));
             rescue(fn () => $this->app->make('migrator')->reset([$this->extensionPath('database', 'migrations')]));
         });
-        $this->registerCommands([ForgetCommand::class]);
+        $this->registerCommands([ForgetCommand::class, FetchCommand::class]);
         $this->registerSchedule(function (Schedule $schedule): void {
-            $schedule->call(Work::wake(...))->everyMinute()->name('worlds:wake')->withoutOverlapping(5);
-            $schedule->call(Cleaner::run(...))->hourly()->name('worlds:clean')->withoutOverlapping(30);
+            // Only when something waits, and what asks a node in the queue.
+            $schedule->call(Work::wake(...))->everyMinute()->name('worlds:wake')->withoutOverlapping(5)->when(Work::lost(...));
+            // A block that returns nothing: what dispatch() gives back is only sent when it is thrown away, which the schedule would do at its end.
+            $schedule->call(function (): void {
+                Round::dispatch();
+            })->hourlyAt(53)->name('worlds:clean')->withoutOverlapping(30)->when(Cleaner::waits(...));
         });
     }
 }

@@ -10,7 +10,8 @@ use Pterodactyl\Models\Server;
 /**
  * Whether the software of a server reads a world as it is arranged. Since Minecraft 26.1 Paper keeps the settings, rules and weather
  * inside each dimension, the others once for the world (https://docs.papermc.io/paper/migration/). Paper reads the others' way and
- * rearranges the files; the others do not read Paper's way and stop. Before that, Paper kept the Nether and End beside the world.
+ * rearranges the files; the others do not read Paper's way and stop. Before that, Paper kept the Nether and End beside the world
+ * (world_nether/DIM-1), where the others do not look: they have them inside of it (world/DIM-1). So a world they are given has them there.
  *
  * The extension Versions has the same rule in its World.php. Neither needs the other: change both.
  */
@@ -21,6 +22,9 @@ final class Fit
     public const string INSIDE = 'dimensions/minecraft/overworld/data/minecraft';
 
     public const string OUTSIDE = 'data/minecraft';
+
+    /** The folder beside the world, what of it is the dimension, and where newer versions have it inside the world. */
+    private const array DIMENSIONS = ['_nether' => ['DIM-1', 'the_nether'], '_the_end' => ['DIM1', 'the_end']];
 
     /**
      * What the server ran last: 'paper' (Paper, Purpur, Folia), 'plain' (Vanilla, Fabric, Quilt, Forge, NeoForge), or null where
@@ -68,6 +72,41 @@ final class Fit
     }
 
     /**
+     * The Nether and End folders beside a world. join: others need them inside of it, as [from, to]. stale: the world has its own inside,
+     * too. apart: folders of a kind we do not know. None for a world arranged the way Paper 26.1 does it: what lies beside it is a leftover.
+     *
+     * @return array{join: list<array{string, string}>, stale: list<string>, apart: list<string>}
+     */
+    public static function beside(Files $files, World $world): array
+    {
+        $found = ['join' => [], 'stale' => [], 'apart' => []];
+        if (count($world->folders) < 2 || self::layout($files, $world) === 'paper') {
+            return $found;
+        }
+        $inside = $files->in($world->folder);
+        $since = isset($inside['dimensions']) ? $files->in("$world->folder/dimensions/minecraft") : [];
+        foreach (self::DIMENSIONS as $tail => [$dimension, $newer]) {
+            $beside = $world->folder.$tail;
+            if (! in_array($beside, $world->folders, true)) {
+                continue;
+            }
+            $there = $files->in($beside);
+            $own = isset($inside[$dimension]) || isset($since[$newer]);
+            if (isset($there[$dimension])) {
+                if ($own) {
+                    $found['stale'][] = $beside;
+                } else {
+                    $found['join'][] = ["$beside/$dimension", "$world->folder/$dimension"];
+                }
+            } elseif (! $own && isset($there['region'])) {
+                $found['apart'][] = $beside;
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * carry: a copy is kept and the files are arranged. keep: the software arranges them itself, so a copy is kept first. apart: the
      * Nether and End are not found. unknown: the software cannot be told, and it matters. Null: it fits.
      *
@@ -75,8 +114,12 @@ final class Fit
      */
     public static function of(Files $files, World $world, ?string $software): ?string
     {
-        if ($world->layout === 'split') {
-            return $software === 'plain' ? 'apart' : null;
+        $beside = $software === 'plain' ? self::beside($files, $world) : ['join' => [], 'apart' => []];
+        if ($beside['join'] !== []) {
+            return 'carry';
+        }
+        if ($beside['apart'] !== []) {
+            return 'apart';
         }
         $layout = self::layout($files, $world);
 

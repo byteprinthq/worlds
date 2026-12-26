@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Pterodactyl\Contracts\Servers\SendsServerCommands;
@@ -77,6 +78,7 @@ final class WorldsController
             // How many days things can come back; 0 is until somebody deletes them.
             'keep' => ['days' => $days, 'trash' => self::trash($server) ? \Trash\Rules::days() : null],
             'map' => Rules::map(),
+            'links' => Rules::links(),
             'archives' => $archives,
             'limits' => ['upload' => min($server->node->upload_size, $this->largest($server)) * 1024 * 1024, 'archive' => Rules::number('archive') * 1024 * 1024, 'chosen' => $this->largest($server) * 1024 * 1024],
             // How many worlds the plan of this server allows; 0 is as many as there are.
@@ -171,7 +173,10 @@ final class WorldsController
                 $data += ['copy' => $this->pairs($world, $input['copy']), 'total' => Sizes::of($host->files, $world, $server)['total']];
             }
 
-            $steps = ['stop', ...(isset($input['copy']) ? ['copy'] : []), ...($fit === 'carry' ? ['arrange'] : []), 'props'];
+            // Where the software rearranges the files itself, only a Nether and End left beside a world of the others are in its way.
+            $arrange = $fit === 'carry' || ($fit === 'keep' && Fit::beside($host->files, $world)['stale'] !== []);
+            $data += $arrange ? ['fit' => $fit] : [];
+            $steps = ['stop', ...(isset($input['copy']) ? ['copy'] : []), ...($arrange ? ['arrange'] : []), 'props'];
 
             return $this->begin($request, $server, 'switch', $host->active(), $steps, $data, $host, adds: isset($input['copy']));
         });
@@ -223,7 +228,7 @@ final class WorldsController
         });
     }
 
-    public function link(Request $request, Server $server, NodeJwt $jwt, int $job): JsonResponse
+    public function packLink(Request $request, Server $server, NodeJwt $jwt, int $job): JsonResponse
     {
         $this->may($request, $server, 'download');
 
@@ -267,13 +272,16 @@ final class WorldsController
             'folder' => ['nullable', 'string', 'regex:~^\.worlds/in-[0-9a-f]{16}$~D'],
             'file' => ['required', 'string', 'max:255', 'regex:~^[^/\\\\\x00-\x1f]+\.(zip|tar\.gz|tgz)$~iuD'],
             'name' => ['required', 'string', $this->name()],
+            'pick' => ['nullable', 'string', 'max:1000'],
         ]);
 
         return $this->answer(function () use ($request, $server, $input): array {
             $host = new Host($server);
             $folder = $input['folder'] ?? null;
+            // An archive with several worlds waits for a choice; anybody who may change worlds can make it.
+            $waiting = $folder !== null && Job::query()->where('server_id', $server->id)->where('note', 'choose')->get()->contains(fn (Job $job): bool => ($job->data['sent'] ?? null) === $folder);
             // Redis gives a number back as text.
-            throw_if($folder !== null && (int) Cache::get("worldx:upload:$server->uuid:$folder") !== $request->user()->id, Refused::class, 'gone');
+            throw_if($folder !== null && ! $waiting && (int) Cache::get("worldx:upload:$server->uuid:$folder") !== $request->user()->id, Refused::class, 'gone');
             $from = ($folder === null ? '' : "$folder/").$input['file'];
             $facts = $host->files->facts($from);
             throw_if($facts['folder'] ?? true, Refused::class, 'lost', $input['file']);
@@ -282,7 +290,31 @@ final class WorldsController
             throw_if($most > 0 && ($facts['size'] ?? 0) > $most * 1024 * 1024, Refused::class, 'large', (string) $most);
             $this->free($host, $input['name']);
 
-            return $this->begin($request, $server, 'import', $input['name'], ['read', 'unpack', 'place'], array_filter(['to' => $input['name'], 'from' => $from, 'sent' => $folder]), $host, adds: true);
+            return $this->begin($request, $server, 'import', $input['name'], ['read', 'unpack', 'place'], array_filter(['to' => $input['name'], 'from' => $from, 'sent' => $folder, 'pick' => $input['pick'] ?? null], fn (mixed $x): bool => $x !== null), $host, adds: true);
+        });
+    }
+
+    /** A world from the address of an archive. The panel loads it and sends it on to the node; see Fetch. */
+    public function link(Request $request, Server $server): JsonResponse
+    {
+        $this->may($request, $server, 'change');
+        $input = $request->validate(['url' => ['required', 'string', 'max:2000'], 'name' => ['required', 'string', $this->name()]]);
+
+        return $this->answer(function () use ($request, $server, $input): array {
+            throw_unless(Rules::links(), Refused::class, 'fetch_off');
+            // What can be said without asking anybody is said at once.
+            $address = Address::read($input['url']);
+            $host = new Host($server);
+            $this->free($host, $input['name']);
+            $folder = Names::FOLDER.'/in-'.bin2hex(random_bytes(8));
+            $data = ['to' => $input['name'], 'sent' => $folder, 'host' => $address->host, 'link' => Crypt::encryptString($address->url)];
+            $said = $this->begin($request, $server, 'link', $input['name'], ['fetch', 'read', 'unpack', 'place'], $data, $host, adds: true);
+            // So that the hourly cleaning knows where to look when nothing comes of it.
+            Cache::put('worldx:uploads', [$server->id => time()] + Cache::get('worldx:uploads', []), 86400 * 2);
+            // The host, never the whole address: it can hold a key.
+            Activity::event('server:worlds.fetch')->subject($server)->property(['world' => $input['name'], 'host' => $address->host])->log();
+
+            return $said;
         });
     }
 
@@ -852,9 +884,7 @@ final class WorldsController
     /** The largest archive in MB: the setting, or less when the plan says so. */
     private function largest(Server $server): int
     {
-        $plan = (int) Allowed::limit($server, 'upload', 0);
-
-        return $plan > 0 ? min($plan, Rules::number('archive')) : Rules::number('archive');
+        return Rules::largest($server);
     }
 
     /** @return list<array<string, mixed>> */

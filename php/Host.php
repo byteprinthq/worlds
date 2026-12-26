@@ -28,6 +28,12 @@ final class Host
         return (string) (json_decode((string) json_encode(Daemon::server($this->server)->details()), true)['state'] ?? 'offline');
     }
 
+    /** Bytes the server uses on its node. */
+    public function used(): int
+    {
+        return (int) (json_decode((string) json_encode(Daemon::server($this->server)->details()), true)['utilization']['disk_bytes'] ?? 0);
+    }
+
     public function off(): bool
     {
         return $this->state() === 'offline';

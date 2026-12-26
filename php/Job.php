@@ -15,7 +15,7 @@ use Pterodactyl\Models\User;
  * @property int $server_id
  * @property int|null $user_id
  * @property string $user_name
- * @property string $kind create, switch, rename, copy, pack, import, delete, reset, trim, back or look
+ * @property string $kind create, switch, rename, copy, pack, import, link, delete, reset, trim, back or look
  * @property string $world
  * @property string $status running, done, failed or cancelled
  * @property string $step
@@ -69,7 +69,7 @@ final class Job extends Model
     /** Until files are moved or settings changed nothing has happened that would have to be undone. */
     public function cancellable(): bool
     {
-        return in_array($this->step, ['read', 'unpack', 'stop', 'copy', 'pack', 'look'], true);
+        return in_array($this->step, ['fetch', 'read', 'unpack', 'stop', 'copy', 'pack', 'look'], true);
     }
 
     public function ready(): bool
@@ -94,6 +94,10 @@ final class Job extends Model
             'note' => $this->note, 'detail' => $this->detail, 'by' => $this->user_name, 'at' => $this->created_at?->toAtomString(), 'finished' => $this->finished_at?->toAtomString(),
             'cancel' => $this->status === 'running' && $this->cancellable(), 'cancelling' => $this->cancel,
             'part' => $this->data['part'] ?? null, 'of' => $this->data['of'] ?? null, 'to' => $this->data['to'] ?? null, 'before' => $this->data['before'] ?? null, 'count' => $this->data['count'] ?? null,
+            // A download: how far it is, and whether it waits for another one.
+            'got' => $this->data['got'] ?? null, 'size' => $this->data['size'] ?? null, 'waiting' => $this->data['waiting'] ?? false,
+            // Several worlds in one archive: which, and where the archive lies.
+            'choose' => $this->note === 'choose' ? ['worlds' => $this->data['choices'], 'folder' => $this->data['sent'] ?? null, 'file' => basename((string) $this->data['from'])] : null,
             'archive' => $this->ready() ? ['size' => $this->data['size'] ?? null, 'until' => $this->finished_at->addHours(self::PACK_HOURS)->toAtomString()] : null,
         ];
     }

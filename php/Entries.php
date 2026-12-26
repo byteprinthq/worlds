@@ -60,12 +60,8 @@ final class Entries
         return $this->last === null ? null : [$this->last, $this->files[$this->last]];
     }
 
-    /**
-     * The world inside: its folder in the archive ('' when it lies there openly), and those of its nether and end when they stand beside it.
-     *
-     * @return array{world: string, nether: string|null, end: string|null}
-     */
-    public function world(): array
+    /** @return list<string> the folders of the archive that hold a level.dat */
+    private function levels(): array
     {
         $folders = [];
         foreach ($this->files as $path => $size) {
@@ -74,9 +70,34 @@ final class Entries
                 $folders[] = trim(dirname('/'.$path), '/\\');
             }
         }
+
+        return $folders;
+    }
+
+    /** @return list<string> the folders that are a world of their own, not a dimension or a copy of one */
+    public function choices(): array
+    {
+        $folders = $this->levels();
         $own = array_values(array_filter($folders, fn (string $folder): bool => ! preg_match('/^(.+)_(nether|the_end)$/', $folder, $part) || ! in_array($part[1], $folders, true)));
         // A copy inside of a world (a backup, a structure) is not a second world.
         $own = array_values(array_filter($own, fn (string $folder): bool => ! array_any($own, fn (string $other): bool => $other !== $folder && ($other === '' || str_starts_with($folder, "$other/")))));
+
+        return $own;
+    }
+
+    /**
+     * The world inside: its folder in the archive ('' when it lies there openly), and those of its nether and end when they stand beside it.
+     *
+     * @param  string|null  $pick  which one, when there are several
+     * @return array{world: string, nether: string|null, end: string|null}
+     */
+    public function world(?string $pick = null): array
+    {
+        $folders = $this->levels();
+        $own = $this->choices();
+        if ($pick !== null) {
+            $own = in_array($pick, $own, true) ? [$pick] : [];
+        }
         if ($own === []) {
             throw new Refused('no_world');
         }
@@ -169,15 +190,22 @@ final class Entries
                 if (($entry['encryption_method'] ?? 0) !== 0) {
                     throw new Refused('locked');
                 }
-                if ($zip->getExternalAttributesIndex($n, $system, $how) && $system === ZipArchive::OPSYS_UNIX && ! in_array(($how >> 16) & 0170000, [0, 0100000, 0040000], true)) {
-                    throw new Refused('link', mb_strimwidth(mb_scrub($entry['name']), 0, 80, '…'));
+                // Name and kind as the table itself has them: that is what the node reads. libzip would put another name in their place when an
+                // entry brings a second one along, and what is checked here has to be what is unpacked.
+                ['at' => $place, 'name' => $name, 'mode' => $mode] = self::entry($file);
+                if (! in_array($mode & 0170000, [0, 0100000, 0040000], true)) {
+                    throw new Refused('link', mb_strimwidth(mb_scrub($name), 0, 80, '…'));
                 }
                 // Only these two ways of packing can be counted here.
                 if (! in_array($entry['comp_method'], [0, 8], true)) {
                     throw new Refused('archive');
                 }
-                $this->add($entry['name'], (int) $entry['size'], str_ends_with($entry['name'], '/'));
-                $parts[] = [self::entry($file), $entry['comp_size'], $entry['size'], $entry['comp_method'] === 8];
+                $this->add($name, (int) $entry['size'], str_ends_with($name, '/'));
+                $parts[] = [$place, $entry['comp_size'], $entry['size'], $entry['comp_method'] === 8];
+            }
+            // The node reads the table to its end, however many entries it says it has.
+            if (fread($file, 4) === "PK\x01\x02") {
+                throw new Refused('archive');
             }
             $zip->close();
         } finally {
@@ -213,8 +241,13 @@ final class Entries
         return $begin;
     }
 
-    /** Where the next entry of the table lies. @param resource $file */
-    private static function entry($file): int
+    /**
+     * The next entry of the table: where it lies, its name byte for byte, and its kind where it was made on Unix or a Mac.
+     *
+     * @param  resource  $file
+     * @return array{at: int, name: string, mode: int}
+     */
+    private static function entry($file): array
     {
         $head = (string) fread($file, 46);
         if (strlen($head) !== 46 || ! str_starts_with($head, "PK\x01\x02")) {
@@ -223,15 +256,17 @@ final class Entries
         $one = unpack('Vpacked/Vsize/vname/vextra/vnote', $head, 20);
         $at = unpack('V', $head, 42)[1];
         $rest = $one['name'] + $one['extra'] + $one['note'];
-        $extra = $rest === 0 ? '' : substr((string) fread($file, $rest), $one['name'], $one['extra']);
+        $more = $rest === 0 ? '' : (string) fread($file, $rest);
+        $extra = substr($more, $one['name'], $one['extra']);
+        $found = ['at' => $at, 'name' => substr($more, 0, $one['name']), 'mode' => in_array(ord($head[5]), [3, 19], true) ? unpack('V', $head, 38)[1] >> 16 : 0];
         if ($at !== 0xFFFFFFFF) {
-            return $at;
+            return $found;
         }
         for ($n = 0; $n + 4 <= strlen($extra); $n += 4 + $part['long']) {
             $part = unpack('vkind/vlong', $extra, $n);
             $skip = $n + 4 + ($one['size'] === 0xFFFFFFFF ? 8 : 0) + ($one['packed'] === 0xFFFFFFFF ? 8 : 0);
             if ($part['kind'] === 1 && $skip + 8 <= min(strlen($extra), $n + 4 + $part['long'])) {
-                return unpack('P', $extra, $skip)[1];
+                return ['at' => unpack('P', $extra, $skip)[1]] + $found;
             }
         }
         throw new Refused('archive');

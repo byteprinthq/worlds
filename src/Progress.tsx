@@ -45,7 +45,7 @@ export function Progress({ job, server, can, onChange }: { job: Job; server: str
             </div>
             <div className='worldx-progress-foot'>
                 <p className='worldx-quiet'>
-                    {job.cancelling ? t('cancelling') : t(`steps.${job.step}`)} {t('goes_on')}
+                    {job.cancelling ? t('cancelling') : <Doing job={job} />} {t('goes_on')}
                 </p>
                 {job.cancel && !job.cancelling && can[needs[job.kind] ?? 'change'] && (
                     <Button color='grey' isSecondary isLoading={busy} onClick={() => void cancel()}>
@@ -55,6 +55,14 @@ export function Progress({ job, server, can, onChange }: { job: Job; server: str
             </div>
         </section>
     );
+}
+
+/** The step in words. A download says how much is there, which is the only true measure of it. */
+function Doing({ job }: { job: Job }) {
+    const { t } = useWords();
+    if (job.step !== 'fetch') return <>{t(`steps.${job.step}`)}</>;
+    if (job.waiting) return <>{t('steps.fetch_wait')}</>;
+    return <>{job.size ? t('fetched_of', { got: apart(bytes(job.got ?? 0)), size: apart(bytes(job.size)) }) : t('steps.fetch')}</>;
 }
 
 const KEY = 'worldx:read';
@@ -94,14 +102,15 @@ export function Outcome({ job, server, data, onAsk }: { job: Job; server: string
     };
     const mended = job.note === 'mended';
     // These say that something is not known yet, not that something broke.
-    const good = job.status === 'done' && (!job.note || ['mended', 'not_made', 'slow_start', 'no_answer'].includes(job.note));
-    const next = job.kind === 'create' || job.kind === 'switch' ? job.before : job.kind === 'import' || job.kind === 'copy' ? job.to : null;
+    const good = job.status === 'done' && (!job.note || ['mended', 'not_made', 'slow_start', 'no_answer', 'choose'].includes(job.note));
+    const next = job.kind === 'create' || job.kind === 'switch' ? job.before : job.kind === 'import' || job.kind === 'link' || job.kind === 'copy' ? job.to : null;
     const world = next ? data.worlds.find((one) => one.folder === next && !one.active && one.facts) : undefined;
     return (
         <section className={`worldx-box worldx-outcome${good || job.status === 'cancelled' ? '' : ' worldx-outcome-bad'}`} role='status'>
             <div className='worldx-outcome-text'>
-                <h2>{job.status === 'cancelled' ? t('cancelled') : mended ? t('mended', { name: apart(job.world) }) : sentence(t, job.status === 'done' ? 'did' : 'failed', job, locale)}</h2>
-                {job.note && !mended && job.status !== 'cancelled' && <p>{stopped(t, job.note, job.detail)}</p>}
+                <h2>{job.status === 'cancelled' ? t('cancelled') : mended ? t('mended', { name: apart(job.world) }) : job.choose ? t('pick_title') : sentence(t, job.status === 'done' ? 'did' : 'failed', job, locale)}</h2>
+                {job.choose && <p>{t('pick_text', { num: count(job.choose.worlds.length, locale) })}</p>}
+                {job.note && !mended && !job.choose && job.status !== 'cancelled' && <p>{stopped(t, job.note, job.detail)}</p>}
                 {job.status === 'failed' && !['stuck', 'dropped', 'bin_part'].includes(job.note ?? '') && <p className='worldx-quiet'>{t('as_before')}</p>}
                 {job.status === 'done' && job.cancelling && <p>{t('cancel_late')}</p>}
                 {job.archive && <p className='worldx-quiet'>{t('archive_until', { size: bytes(job.archive.size ?? 0), when: ago(job.archive.until, locale) })}</p>}
@@ -112,6 +121,9 @@ export function Outcome({ job, server, data, onAsk }: { job: Job; server: string
                     <Button isLoading={busy} onClick={() => void download()}>
                         {t('download')}
                     </Button>
+                )}
+                {job.choose && data.can.change && (
+                    <Button onClick={() => onAsk({ what: 'pick', job })}>{t('pick_button')}</Button>
                 )}
                 {world && data.can.switch && (
                     <Button isSecondary onClick={() => onAsk({ what: 'switch', world })}>

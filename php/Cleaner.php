@@ -14,18 +14,33 @@ final class Cleaner
     /** Uploads nobody did anything with, in seconds. */
     private const int UPLOAD = 6 * 3600;
 
-    public static function run(): void
+    /** Asked before anything runs: is there a kept copy or a job that could leave something behind? */
+    public static function waits(): bool
+    {
+        return (bool) rescue(fn (): bool => Job::query()->exists() || Kept::query()->exists() || Cache::get('worldx:uploads', []) !== [], false, false);
+    }
+
+    public static function run(float $until = INF): void
     {
         $days = Rules::number('days');
         $old = $days === 0 ? collect() : Kept::query()->where('created_at', '<', now()->subDays($days))->get();
         $busy = Job::query()->where('status', 'running')->pluck('server_id')->all();
         $packs = Job::query()->where('kind', 'pack')->where('status', 'done')->where('finished_at', '>', now()->subDays(8))->pluck('server_id')->all();
         $recent = Job::query()->where('finished_at', '>', now()->subDays(2))->pluck('server_id')->all();
-        foreach (Server::query()->whereIn('id', array_diff(array_unique([...$old->pluck('server_id')->all(), ...$packs, ...$recent, ...array_keys(Cache::get('worldx:uploads', []))]), $busy))->get() as $server) {
+        foreach (Server::query()->whereIn('id', array_diff(array_unique([...$old->pluck('server_id')->all(), ...$packs, ...$recent, ...array_keys(Cache::get('worldx:uploads', []))]), $busy))->get()->shuffle() as $server) {
+            if (microtime(true) > $until) {
+                break;
+            }
+            if (Round::leftOut($server->node_id)) {
+                continue;
+            }
             try {
                 // Nobody begins anything in the meantime.
                 Alone::on($server, fn () => self::server($server, $old->where('server_id', $server->id)->all()));
-            } catch (Throwable) {
+            } catch (Throwable $problem) {
+                if (Round::noAnswer($problem)) {
+                    Round::leaveOut($server->node_id);
+                }
                 // Its node does not answer, or somebody is at work there. The next hour comes.
             }
         }

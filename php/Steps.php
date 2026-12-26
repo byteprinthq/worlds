@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Worlds;
 
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Pterodactyl\Contracts\Servers\SendsServerPower;
 use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
@@ -35,7 +36,7 @@ final class Steps
     /** An archive that does not grow for so long is ready. The node does not say it by itself once nobody waits for the answer. */
     private const int STILL = 30;
 
-    private const array PERCENT = ['read' => 5, 'unpack' => 25, 'place' => 60, 'stop' => 5, 'copy' => 10, 'arrange' => 79, 'pack' => 15, 'move' => 60, 'sift' => 50, 'bin' => 60, 'props' => 80, 'start' => 88, 'watch' => 92, 'look' => 0, 'mend' => 50];
+    private const array PERCENT = ['fetch' => 1, 'read' => 5, 'unpack' => 25, 'place' => 60, 'stop' => 5, 'copy' => 10, 'arrange' => 79, 'pack' => 15, 'move' => 60, 'sift' => 50, 'bin' => 60, 'props' => 80, 'start' => 88, 'watch' => 92, 'look' => 0, 'mend' => 50];
 
     private Server $server;
 
@@ -277,6 +278,49 @@ final class Steps
         return $this->forward($job);
     }
 
+    /** The download runs by itself (see Fetch); this only starts it and looks how far it is. */
+    private function fetch(Job $job): int
+    {
+        if (! isset($job->data['launched'])) {
+            // Two people at once, or ten: the others wait here.
+            $started = Cache::lock('worldx:fetch:start', 30)->get(function () use ($job): bool {
+                if (! Fetch::room()) {
+                    return false;
+                }
+                $this->files->folder($job->data['sent']);
+                $this->remember($job, ['launched' => time(), 'waiting' => null]);
+                $job->save();
+                Fetch::launch($job->id);
+
+                return true;
+            });
+            if ($started !== true) {
+                $this->remember($job, ['waiting' => true]);
+
+                return self::WAIT * 2;
+            }
+
+            return 2;
+        }
+        $state = Fetch::state($job->id);
+        if (($state['trouble'] ?? null) !== null) {
+            throw new Refused($state['trouble'], $state['detail']);
+        }
+        if ($state['done'] ?? false) {
+            $this->remember($job, ['from' => $state['file'], 'got' => $state['got'], 'size' => $state['size'], 'link' => null]);
+
+            return $this->forward($job);
+        }
+        // The process ended without a word: the panel was restarted in the middle, or the machine.
+        throw_if($state === null || $state['alive'] < time() - Fetch::STALE, Refused::class, 'fetch_broken');
+        $this->remember($job, ['got' => $state['got'], 'size' => $state['size']]);
+        if ($state['size'] > 0) {
+            $job->percent = max($job->percent, (int) (1 + 54 * $state['got'] / $state['size']));
+        }
+
+        return 2;
+    }
+
     private function read(Job $job): int
     {
         $archive = $job->data['from'];
@@ -288,7 +332,17 @@ final class Steps
         // A zip is read twice, both in one turn.
         $until = time() + 270;
         $entries = Entries::read($kind, $facts['size'], fn (callable $take) => $this->files->pour($archive, $take(...), max(1, $until - time())), Rules::number('unpacked') * 1024 * 1024);
-        $this->remember($job, ['parts' => $entries->world(), 'last' => $entries->last(), 'total' => $entries->size()]);
+        $choices = $entries->choices();
+        if (count($choices) > 1 && ! isset($job->data['pick'])) {
+            // Nothing is unpacked yet. The archive waits, and the page asks which of the worlds is wanted.
+            $this->remember($job, ['choices' => array_slice($choices, 0, 50)]);
+            $job->forceFill(['status' => 'done', 'note' => 'choose', 'finished_at' => now()]);
+
+            return self::NEXT;
+        }
+        // Said before the node starts to unpack, not after it has stopped half way.
+        throw_if($this->server->disk > 0 && $this->host->used() + $entries->size() > $this->server->disk * 1024 * 1024, Refused::class, 'disk');
+        $this->remember($job, ['parts' => $entries->world($job->data['pick'] ?? null), 'last' => $entries->last(), 'total' => $entries->size()]);
 
         return $this->forward($job);
     }
@@ -362,30 +416,42 @@ final class Steps
         return $this->forward($job);
     }
 
-    /** Moves the files of a world of Paper to where the others read them. A copy of the world as it was has been made before. */
+    /**
+     * Puts the files of a world where the software of the server reads them: the shared files of a world of Paper where the others have them,
+     * its Nether and End from beside the world into it; for Paper, old folders beside a newer world of the others go aside. A copy of the
+     * world as it was has been made before.
+     */
     private function arrange(Job $job): int
     {
         $this->quiet($job);
         if (! isset($job->data['phases'])) {
-            $world = $job->data['to'];
+            $world = World::find($this->files, $job->data['to']) ?? throw new Refused('gone');
             $aside = $over = $in = [];
-            foreach (Fit::SHARED as $one) {
-                $from = "$world/".Fit::INSIDE."/$one.dat";
-                $to = "$world/".Fit::OUTSIDE."/$one.dat";
-                if ($this->files->facts($from) === null) {
-                    continue;
+            if (($job->data['fit'] ?? 'carry') === 'keep') {
+                // The same names as the extension Versions gives them.
+                $in = array_map(fn (string $folder): array => [$folder, "{$folder}_before_{$job->id}"], Fit::beside($this->files, $world)['stale']);
+            } else {
+                foreach (Fit::SHARED as $one) {
+                    $from = "$world->folder/".Fit::INSIDE."/$one.dat";
+                    $to = "$world->folder/".Fit::OUTSIDE."/$one.dat";
+                    if ($this->files->facts($from) === null) {
+                        continue;
+                    }
+                    $in[] = [$from, $to];
+                    // One left from an earlier time under the other software gives way; the copy has it.
+                    if ($this->files->facts($to) !== null) {
+                        $aside = [$job->folder(), "{$job->folder()}/old"];
+                        $over[] = [$to, "{$job->folder()}/old/$one.dat"];
+                    }
                 }
-                $in[] = [$from, $to];
-                // One left from an earlier time under the other software gives way; the copy has it.
-                if ($this->files->facts($to) !== null) {
-                    $aside = [$job->folder(), "{$job->folder()}/old"];
-                    $over[] = [$to, "{$job->folder()}/old/$one.dat"];
+                if ($in !== []) {
+                    foreach ([Names::FOLDER, ...$aside, "$world->folder/data", "$world->folder/".Fit::OUTSIDE] as $folder) {
+                        if ($this->files->facts($folder) === null) {
+                            $this->files->folder($folder);
+                        }
+                    }
                 }
-            }
-            foreach ([Names::FOLDER, ...$aside, "$world/data", "$world/".Fit::OUTSIDE] as $folder) {
-                if ($this->files->facts($folder) === null) {
-                    $this->files->folder($folder);
-                }
+                array_push($in, ...Fit::beside($this->files, $world)['join']);
             }
             $this->remember($job, ['phases' => [$over, $in], 'phase' => 0]);
         }
@@ -666,6 +732,8 @@ final class Steps
     /** Puts everything back as it was and says why. */
     private function undo(Job $job, string $status, string $note, ?string $detail = null): void
     {
+        // The address is of no use once it is over, and can hold a key.
+        $this->remember($job, ['link' => null]);
         $data = $job->data;
         try {
             if ($data['copying'] ?? false) {

@@ -3,6 +3,8 @@
 return [
     'server' => [
         'worlds' => [
+            'fetch' => 'Ha empezado a traer el mundo :world desde :host',
+            'link' => 'Ha traído el mundo :to desde un enlace',
             'create' => 'Creó el mundo :to',
             'switch' => 'Cambió al mundo :to',
             'rename' => 'Cambió el nombre del mundo :world a :to',

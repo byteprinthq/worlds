@@ -11,6 +11,8 @@ return [
     'map_help' => 'Muestra un mundo desde arriba y permite vaciar regiones que nadie visitó. Para ello el panel lee los archivos de región, en la cola.',
     'regions' => 'Mapa más grande (archivos de región)',
     'regions_help' => 'Las dimensiones con más archivos de región no se leen.',
+    'links' => 'Mundos desde un enlace',
+    'links_help' => 'Quien puede cambiar mundos puede pegar la dirección de un archivo. El panel lo descarga de internet y lo envía al servidor. Las direcciones de redes privadas se rechazan.',
     'rights' => 'Permisos para los mundos de un servidor de Minecraft. Cada uno necesita también los permisos de archivos del panel para lo mismo.',
     'right_view' => 'Ver los mundos, sus ajustes, tamaños y mapas',
     'right_switch' => 'Elegir el mundo que usa el servidor',

@@ -3,6 +3,8 @@
 return [
     'server' => [
         'worlds' => [
+            'fetch' => 'Начато получение мира :world с :host',
+            'link' => 'Мир :to получен по ссылке',
             'create' => 'Создан мир :to',
             'switch' => 'Переход на мир :to',
             'rename' => 'Мир :world переименован в :to',

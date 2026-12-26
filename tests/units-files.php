@@ -55,6 +55,32 @@ $refused = function (string $name, string $why, callable $do) use (&$wrong, &$as
 };
 $good = ['My map/level.dat' => 'x', 'My map/region/r.0.0.mca' => 'yy', 'readme.txt' => 'zzz'];
 $is('zip', ['world' => 'My map', 'nether' => null, 'end' => null], $read($zip($good))->world());
+// The node unpacks by the names of the table. libzip shows another one where an entry brings a second name along.
+$second = function (string $path, string $name, string $shown): void {
+    $bytes = file_get_contents($path);
+    $end = strrpos($bytes, "PK\x05\x06");
+    $at = strpos($bytes, $name, unpack('V', $bytes, $end + 16)[1]);
+    $head = $at - 46;
+    $extra = pack('vvCV', 0x7075, 5 + strlen($shown), 1, crc32($name)).$shown;
+    $table = unpack('V', $bytes, $end + 12)[1] + strlen($extra);
+    $bytes = substr_replace($bytes, pack('V', $table), $end + 12, 4);
+    $bytes = substr_replace($bytes, pack('v', unpack('v', $bytes, $head + 30)[1] + strlen($extra)), $head + 30, 2);
+    file_put_contents($path, substr_replace($bytes, $extra, $at + strlen($name), 0));
+};
+foreach (['../../x' => 'path', 'My map/evil.jar' => 'program'] as $name => $why) {
+    $refused("a second name beside $name", $why, function () use ($zip, $good, $read, $second, $name): void {
+        $path = $zip($good + [$name => 'y']);
+        $second($path, $name, 'My map/ok.txt');
+        $read($path)->world();
+    });
+}
+$refused('a link made on a Mac', 'link', fn () => $read($zip($good + ['My map/l' => '/etc/passwd'], fn (ZipArchive $z) => $z->setExternalAttributesName('My map/l', 19, 0120777 << 16)))->world());
+$refused('more entries than the table says', 'archive', function () use ($zip, $good, $read): void {
+    $path = $zip($good);
+    $bytes = file_get_contents($path);
+    file_put_contents($path, substr_replace($bytes, pack('vv', 2, 2), strrpos($bytes, "PK\x05\x06") + 8, 4));
+    $read($path)->world();
+});
 $is('zip size', 6, $read($zip($good))->size());
 $is('zip last', ['readme.txt', 3], $read($zip($good))->last());
 $is('zip open', '', $read($zip(['level.dat' => 'x', 'region/r.0.0.mca' => 'y']))->world()['world']);

@@ -11,6 +11,8 @@ return [
     'map_help' => 'Zeigt eine Welt von oben und lässt Regionen leeren, die niemand besucht hat. Das Panel liest dafür die Regionsdateien, in der Warteschlange.',
     'regions' => 'Größte Karte (Regionsdateien)',
     'regions_help' => 'Dimensionen mit mehr Regionsdateien werden nicht gelesen.',
+    'links' => 'Welten per Link',
+    'links_help' => 'Wer Welten ändern darf, kann die Adresse eines Archivs einfügen. Das Panel lädt es aus dem öffentlichen Internet und schickt es an den Server. Adressen in privaten Netzen werden abgelehnt.',
     'rights' => 'Berechtigungen für die Welten eines Minecraft-Servers. Jede braucht auch die Dateirechte des Panels für dasselbe.',
     'right_view' => 'Welten, ihre Einstellungen, Größen und Karten sehen',
     'right_switch' => 'Die Welt wählen, die der Server benutzt',

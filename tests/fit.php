@@ -78,7 +78,7 @@ $paper = $tree('papery');
 $log($FABRIC);
 $is('a world of Paper on Fabric', 'carry', $fits('papery'));
 $is('a world of Fabric on Fabric', null, $fits('world'));
-$is('an older Paper on Fabric', 'apart', $fits('skyblock'));
+$is('an older Paper on Fabric: its Nether and End come along', 'carry', $fits('skyblock'));
 $log($PAPER);
 $is('a world of Paper on Paper', null, $fits('papery'));
 $is('an older Paper on Paper', null, $fits('skyblock'));
@@ -105,19 +105,41 @@ $files->remove('server.jar');
 
 $log($FABRIC);
 $is('not without a copy', '409 fit_copy', $do(['world' => 'papery']));
-$is('nor with an older Paper without a yes', '409 apart', $do(['world' => 'skyblock']));
+$is('nor an older Paper', '409 fit_copy', $do(['world' => 'skyblock']));
 $is('with a copy', 'done', $do(['world' => 'papery', 'copy' => 'papery kept']));
 $is('the copy is the world as it was, byte for byte', $under($paper), $under($tree('papery kept')));
 $now = $tree('papery');
 $is('the files lie where Fabric reads them', [true, true, true], array_map(fn (string $one): bool => ($now["papery/data/minecraft/$one.dat"] ?? null) === $paper["papery/$shared/$one.dat"], ['game_rules', 'weather', 'world_gen_settings']));
 $is('and only there', [], array_values(array_filter(array_keys($now), fn (string $p): bool => str_contains($p, "/$shared/") && in_array(basename($p, '.dat'), Fit::SHARED, true))));
 $is('the server uses it', true, str_contains($files->text('server.properties'), "level-name=papery\n"));
+
+// An older Paper: the Nether and the End beside the world go into it, as with Versions.
+$there = fn (string $path): bool => $files->facts($path) !== null;
+// A copy leaves out the two files that make it the same world to the server.
+$folders = fn (string $name): array => array_filter($under($tree($name)), fn (string $path): bool => ! in_array(basename($path), ['session.lock', 'uid.dat'], true), ARRAY_FILTER_USE_KEY);
+$nether = $under($tree('skyblock_nether/DIM-1'));
+$sky = [$folders('skyblock'), $folders('skyblock_nether'), $folders('skyblock_the_end')];
+$is('with a copy', 'done', $do(['world' => 'skyblock', 'copy' => 'sky kept']));
+$is('the Nether and End lie inside now', [true, true], [$there('skyblock/DIM-1'), $there('skyblock/DIM1')]);
+$is('the Nether byte for byte', array_values($nether), array_values($under($tree('skyblock/DIM-1'))));
+$is('and are not beside it any more', [false, false], [$there('skyblock_nether/DIM-1'), $there('skyblock_the_end/DIM1')]);
+$is('the copy is as it was', $sky, [$folders('sky kept'), $folders('sky kept_nether'), $folders('sky kept_the_end')]);
+$is('nothing more to arrange in the copy than before', 'carry', $fits('sky kept'));
+// A folder beside a world that has no Nether of its own kind: nobody knows where it is.
+$write('odd/level.dat', $files->text('sky kept/level.dat'));
+$files->folder('odd_nether');
+$files->folder('odd_nether/region');
+$is('a folder of a kind we do not know', 'apart', $fits('odd'));
+$is('not without a yes', '409 apart', $do(['world' => 'odd']));
 $log($PAPER);
 $is('a world of Fabric on Paper', 'keep', $fits('world'));
+// An old Nether left beside a world of the others since 26.1: it goes aside, or Paper would take it for the world's.
+$write('world_nether/DIM-1/region/r.0.0.mca', 'old');
 $is('not without a copy either', '409 fit_copy', $do(['world' => 'world']));
 $before = $tree('world');
 $is('with one', 'done', $do(['world' => 'world', 'copy' => 'world kept']));
 $is('the world itself is not touched', $before, $tree('world'));
+$is('the old Nether beside it went aside', [false, 1], [$there('world_nether'), count(array_filter(array_keys($files->in('')), fn ($name): bool => str_starts_with((string) $name, 'world_nether_before_')))]);
 $is('and its copy is the same', $under($before), $under($tree('world kept')));
 $is('an older Paper on Paper needs nothing', 'done', $do(['world' => 'skyblock']));
 echo "$asked asked, $wrong wrong\n";

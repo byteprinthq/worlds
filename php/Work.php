@@ -65,6 +65,11 @@ final class Work implements ShouldQueue
     }
 
     /** Every minute: a job whose step got lost, because the worker was restarted, goes on. */
+    public static function lost(): bool
+    {
+        return (bool) rescue(fn (): bool => Job::query()->where('status', 'running')->where('updated_at', '<', now()->subMinutes(6))->exists(), false, false);
+    }
+
     public static function wake(): void
     {
         foreach (Job::query()->where('status', 'running')->where('updated_at', '<', now()->subMinutes(6))->get() as $job) {

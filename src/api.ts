@@ -36,7 +36,7 @@ export interface World {
 }
 export interface Job {
     id: number;
-    kind: 'create' | 'switch' | 'rename' | 'copy' | 'pack' | 'import' | 'delete' | 'reset' | 'trim' | 'back' | 'look';
+    kind: 'create' | 'switch' | 'rename' | 'copy' | 'pack' | 'import' | 'link' | 'delete' | 'reset' | 'trim' | 'back' | 'look';
     world: string;
     status: 'running' | 'done' | 'failed' | 'cancelled';
     step: string;
@@ -56,6 +56,12 @@ export interface Job {
     before: string | null;
     count: number | null;
     archive: { size: number | null; until: string } | null;
+    /** A download: bytes there, bytes in all, and whether it waits for others. */
+    got: number | null;
+    size: number | null;
+    waiting: boolean;
+    /** Several worlds in one archive, and where it lies. */
+    choose: { worlds: string[]; folder: string | null; file: string } | null;
 }
 export interface Kept {
     id: number;
@@ -101,6 +107,8 @@ export interface PageData {
     /** Days until what was taken away is deleted for good. 0: never by itself. */
     keep: { days: number; trash: number | null };
     map: boolean;
+    /** Whether worlds may be fetched from a link. */
+    links: boolean;
     archives: { name: string; size: number }[];
     limits: { upload: number; archive: number; chosen: number };
     download_closed: boolean;

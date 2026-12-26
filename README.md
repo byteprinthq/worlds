@@ -12,7 +12,9 @@ Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/bytep
   difficulty, and which one is in use. The Nether and the End belong to their world, also where they lie in folders of their own.
 - **New world** with name, seed, kind (normal, flat, large biomes, amplified), structures, hardcore, game mode and difficulty.
 - **Switch** to another world. When the world is newer than the server you are warned and have to say yes; when it is older, a copy is offered first.
-- **Rename, copy, download** as one archive, **upload** a `.zip` or `.tar.gz`. The world is found in whatever folder of the archive it lies.
+- **Rename, copy, download** as one archive, **upload** a `.zip` or `.tar.gz`. The world is found in whatever folder of the archive it lies, and when
+  there are several you choose one.
+- **World from a link**: paste the address of a `.zip` or `.tar.gz`; the panel loads it and sends it to the server.
 - **Delete**, or **reset** only the Nether, only the End (with its dragon) or only the players.
 - **Settings of a world**: difficulty, game mode, hardcore, time, weather, spawn and all game rules. While the server is off they are written into the world,
   while it runs they are sent as commands.
@@ -42,6 +44,17 @@ Choose a name, seed, kind of world, game mode and difficulty. The server uses it
 Pick a `.zip` or `.tar.gz`, or an archive that is already on the server. It is checked before it is unpacked.
 
 ![The dialog for uploading a world archive](art/upload.webp)
+
+### World from a link
+
+In "Upload a world", paste the address of the archive itself. The panel loads it and sends it on to the server, without keeping a copy of its own.
+The page shows how much has arrived, and Cancel takes it away again. An archive with several worlds waits for your choice.
+
+![The upload dialog with a link to an archive and the name of the new world](art/link.webp)
+
+Only public addresses are asked, also after a redirect. A page of a map site is not a file and is said so; nothing is scraped. Where the other
+server does not say how large the file is, it cannot be loaded. The address is written into no log, not even one of the node, which is why the
+node's own download is not used.
 
 ### Switch to another world
 
@@ -187,14 +200,17 @@ Whatever has to stop a running server also needs the rights to start and stop it
 Three layouts of the Java edition are known: one folder with `dimensions/` and `players/` (since 26.1), one folder with `DIM-1` and `DIM1` (before), and three
 folders `world`, `world_nether`, `world_the_end` (Bukkit, Spigot, and Paper before 26.1). Bedrock worlds are shown and can be downloaded, nothing else.
 
+When a world from Bukkit, Spigot or Paper before 26.1 is used on a server with Vanilla, Fabric, Quilt, Forge or NeoForge, its Nether and End go from the folders
+beside it into the world, where this software looks for them. A copy of the world as it was is kept first. The extension Versions does the same when the software changes.
+
 What has to come back lies in the folder `.worlds` of the server. The file manager of the panel does not show or open it. That keeps it out of the way, it is not
 a lock: whoever may write files on this server can reach it by SFTP, by an upload or with an archive, just as they can reach the worlds themselves. So the panel writes down the names, sizes
 and times of everything it puts away (above 20,000 files only their number and total size), and a checksum of each `level.dat`. When something no longer fits, the page says so before it comes back, and you decide. Things are moved there, not copied, so even a large world is gone or back in a moment. It takes
 space of the server and is part of its backups; add `/.worlds/` to `.pteroignore` if you do not want that.
 
-**Archives** are read by the panel before the node unpacks them: every name in them is checked. Paths that lead outside, links, passwords, several worlds, programs in
+**Archives** are read by the panel before the node unpacks them: every name in them is checked. Paths that lead outside, links, passwords, programs in
 the folder of the world and archives over the limits are refused. What an archive says about its size is not believed: every file in it is unpacked once while it is read, without keeping it, and it ends as soon as more comes out than allowed. A zip
-may only use the usual ways of packing (deflate, or none). Only the world itself is put where the server finds it, the rest is thrown away.
+may only use the usual ways of packing (deflate, or none). The names that count are those of the table of the archive, byte for byte, as the node reads them. Only the world itself is put where the server finds it, the rest is thrown away.
 
 **When something goes wrong** in the middle, everything is put back. Where that does not work either, because the node is gone or a file is in the way, the page shows it under "Needs a decision" with
 "Bring back" and "Delete for good". Such parts may exist nowhere else, so nothing deletes them by itself, however old they get.
@@ -219,7 +235,10 @@ was above the limit you chose. The regions around the spawn and those with chunk
 
 ## What leaves your panel
 
-Nothing. Uploads and downloads go straight between the browser and your node, as those of the file manager do.
+Uploads and downloads go straight between the browser and your node, as those of the file manager do.
+
+For a world from a link, the panel itself asks the address that was typed in, with the name `Byteprint-Worlds/1.1`. The file passes through the
+panel to the node. Two downloads run at once, further ones wait. The owner can turn this off in the settings of Worlds.
 
 ## Remove it
 
@@ -239,8 +258,13 @@ leave it out while something is kept, the removal is refused and names the comma
     php tests/cut.php "<server>"                                       every job broken at every change it makes, every byte compared afterwards
     php tests/full.php "<server>"                                      a disk that is really full
     php tests/closed.php "<server>"                                    the file manager must not reach `.worlds`, also with Trash installed
+    php tests/link.php "<server>" <base> <private base> [part]        a world from a link, against a file server with honest and hostile answers
 
 `audit.php` plays the part of Trash and needs a panel without it.
+
+`link.php` needs `link-server.py` beside the panel, with files made by `link-files.py`, reachable over an address the panel takes for public
+and that never leaves the machine (a Docker network with 11.x addresses) and over a private one. Its part `rebind` also needs `link-dns.py`
+as the name server of the panel, a name whose answer changes: the panel has to stay with the address it checked.
 
 ## Build it yourself
 

@@ -11,6 +11,8 @@ return [
     'map_help' => 'Shows a world from above and lets people clear regions nobody visited. The panel reads the region files for this, in the queue.',
     'regions' => 'Largest map (region files)',
     'regions_help' => 'Dimensions with more region files are not read.',
+    'links' => 'Worlds from a link',
+    'links_help' => 'People who may change worlds can paste the address of an archive. The panel loads it from the public internet and sends it to the server. Addresses in private networks are refused.',
     'rights' => 'Rights for the worlds of a Minecraft server. Each also needs the file rights of the panel for the same thing.',
     'right_view' => 'See the worlds, their settings, sizes and maps',
     'right_switch' => 'Choose the world the server uses',

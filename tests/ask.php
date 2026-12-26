@@ -51,7 +51,7 @@ $all = [
     ['GET', '/', [], 'view', ['file.read'], 200], ['GET', '/now', [], 'view', ['file.read'], 200], ['GET', '/sizes?world=world', [], 'view', ['file.read'], 200], ['GET', "/map$map", [], 'view', ['file.read'], 200],
     ['GET', "/map/picture$map", [], 'view', ['file.read'], $drawn ? 200 : 404],
     ['POST', '/create', $new, 'change', ['file.read', 'file.create', 'file.update', 'control.start', 'control.stop', 'ext.worlds.switch'], 200],
-    ['POST', '/switch', ['world' => 'skyblock', 'apart' => true], 'switch', ['file.read', 'file.update'], 200],
+    ['POST', '/switch', ['world' => 'adventure map'], 'switch', ['file.read', 'file.update'], 200],
     ['POST', '/rename', ['world' => 'skyblock', 'name' => 'other'], 'change', ['file.read', 'file.create', 'file.update'], 200], ['POST', '/copy', ['world' => 'skyblock', 'name' => 'other'], 'change', ['file.read', 'file.create', 'file.update'], 200],
     ['POST', '/pack', ['world' => 'world'], 'download', ['file.read', 'file.read-content', 'file.archive'], 200], ['GET', "/packs/$pack", [], 'download', ['file.read', 'file.read-content', 'file.archive'], 200],
     ['POST', '/upload', [], 'change', ['file.read', 'file.create', 'file.update'], 200], ['POST', '/import', ['file' => 'none.zip', 'name' => 'other'], 'change', ['file.read', 'file.create', 'file.update'], 409],

@@ -7,6 +7,7 @@ import { apart, bytes, count, days, dimensionName, useWords } from './words';
 export type Question =
     | { what: 'create' }
     | { what: 'import' }
+    | { what: 'pick'; job: Job }
     | { what: 'switch' | 'rename' | 'copy' | 'pack' | 'delete'; world: World }
     | { what: 'reset'; world: World; part: Part }
     | { what: 'trim'; world: World; dimension: string; limit: number; regions: [number, number][]; size: number }
@@ -47,7 +48,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
         }
     };
 
-    const [name, setName] = useState(() => (what === 'rename' ? world!.folder : what === 'copy' ? fresh(`${world!.folder} copy`) : ''));
+    const [name, setName] = useState(() => (what === 'rename' ? world!.folder : what === 'copy' ? fresh(`${world!.folder} copy`) : question.what === 'pick' ? fresh(question.job.to ?? question.job.world) : ''));
     const [seed, setSeed] = useState('');
     const [type, setType] = useState<(typeof types)[number]>('normal');
     const [structures, setStructures] = useState(true);
@@ -56,6 +57,9 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
     const [mode, setMode] = useState<Mode>('survival');
     const [source, setSource] = useState('');
     const [file, setFile] = useState<File | null>(null);
+    const [link, setLink] = useState('');
+    const choices = question.what === 'pick' ? (question.job.choose?.worlds ?? []) : [];
+    const [chosenWorld, setChosenWorld] = useState(choices[0] ?? '');
     const [percent, setPercent] = useState<number | null>(null);
     const newer = what === 'switch' && world!.against === 'newer';
     const older = what === 'switch' && world!.against === 'older';
@@ -74,7 +78,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
     const upload = useRef<AbortController | null>(null);
     useEffect(() => () => upload.current?.abort(), []);
 
-    const naming = what === 'create' || what === 'import' || what === 'rename' || what === 'copy';
+    const naming = what === 'create' || what === 'import' || what === 'pick' || what === 'rename' || what === 'copy';
     const wrong = (text: string) => {
         const why = wrongName(text);
         if (why) return t(`name_${why}`, { signs: [...new Set(text.match(/[^A-Za-z0-9_ -]/gu))].slice(0, 8).join(' '), count: count(text.length, locale), most: count(LONGEST, locale) });
@@ -86,7 +90,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
     const nameTrouble = naming && name !== '' ? wrong(name) : null;
 
     // These always need the server to be off, and with plugins or mods all of them do: nobody can tell which worlds those hold open. Otherwise the person decides.
-    const free = ['import', 'forget', 'mend', 'drop'].includes(what);
+    const free = ['import', 'pick', 'forget', 'mend', 'drop'].includes(what);
     const must = on && !free && (what === 'create' || what === 'switch' || active || data.plugins);
     const may = on && !must && !free;
     const stops = must || (may && pause && data.can.power);
@@ -95,10 +99,13 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
     const chosen = data.archives.find((one) => one.name === source);
     const tooLargeThere = chosen !== undefined && chosen.size > data.limits.chosen;
     const wrongFile = file !== null && !/\.(zip|tar\.gz|tgz)$/i.test(file.name);
+    // A link does not travel through the browser, so what the node takes from one does not count for it.
+    const linkTakesMore = data.links && data.limits.chosen > data.limits.upload;
+    const limits = { size: bytes(data.limits.upload), most: bytes(data.limits.chosen) };
     const ready =
         !blocked &&
         (!naming || (name !== '' && !nameTrouble && !(what === 'rename' && name === world!.folder))) &&
-        (what !== 'import' || (source ? !tooLargeThere : file !== null && !tooLarge && !wrongFile)) &&
+        (what !== 'import' || (link.trim() !== '' ? /^https?:\/\/[^\s]+$/i.test(link.trim()) : source ? !tooLargeThere : file !== null && !tooLarge && !wrongFile)) &&
         ((!newer && altered === null) || sure) &&
         (!first || (firstName !== '' && !wrong(firstName))) &&
         (!mustKeep || first) &&
@@ -106,8 +113,30 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
 
     const pick = (next: File | null) => {
         setFile(next);
-        if (next) setSource('');
+        if (next) {
+            setSource('');
+            setLink('');
+        }
         if (next && (name === '' || !file || name === fresh(bare(file.name)))) setName(fresh(bare(next.name)));
+    };
+
+    /** The name of the file at the end of the address is a first guess for the name of the world. */
+    const typed = (next: string) => {
+        setLink(next);
+        if (next === '') return;
+        setSource('');
+        setFile(null);
+        const guess = (value: string) => {
+            const last = /\/([^/?#]+)\.(?:zip|tar\.gz|tgz)(?:[?#]|$)/i.exec(value)?.[1];
+            if (!last) return '';
+            try {
+                return fresh(decodeURIComponent(last));
+            } catch {
+                return fresh(last);
+            }
+        };
+        const now = guess(next.trim());
+        if (now && (name === '' || name === guess(link.trim()))) setName(now);
     };
 
     const start = async () => {
@@ -116,6 +145,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
             case 'create':
                 return api.post(server, '/create', { name, seed: seed.trim() || null, type, structures, hardcore, difficulty: hardcore ? 'hard' : difficulty, mode });
             case 'import': {
+                if (link.trim() !== '') return api.post(server, '/link', { url: link.trim(), name });
                 if (source) return api.post(server, '/import', { file: source, name });
                 const { url, folder } = await api.upload(server);
                 upload.current = new AbortController();
@@ -124,6 +154,10 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
                 setPercent(0);
                 await send(url, folder, file!, plain, setPercent, upload.current.signal);
                 return api.post(server, '/import', { folder, file: plain, name });
+            }
+            case 'pick': {
+                const about = question.job.choose!;
+                return api.post(server, '/import', { folder: about.folder, file: about.file, name, pick: chosenWorld });
             }
             case 'switch':
                 return api.post(server, '/switch', { world: world!.folder, newer: sure, copy: first ? firstName : undefined, apart: agreed });
@@ -198,7 +232,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
 
                 {what === 'import' && (
                     <>
-                        <Field label={t('file')} note={t('file_note', { size: bytes(data.limits.upload) })} trouble={tooLarge ? t('file_large', { size: bytes(data.limits.upload) }) : wrongFile ? t('file_wrong') : null}>
+                        <Field label={t('file')} note={t(linkTakesMore ? 'file_note_link' : 'file_note', limits)} trouble={tooLarge ? t(linkTakesMore ? 'file_large_link' : 'file_large', limits) : wrongFile ? t('file_wrong') : null}>
                             {(id, note) => (
                                 <label className={`worldx-file${file ? ' worldx-file-set' : ''}`}>
                                     <input id={id} type='file' accept='.zip,.gz,.tgz' aria-describedby={note} disabled={busy} onChange={(event) => pick(event.target.files?.[0] ?? null)} />
@@ -207,7 +241,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
                                 </label>
                             )}
                         </Field>
-                        {data.archives.length > 0 && !file && (
+                        {data.archives.length > 0 && !file && link === '' && (
                             <Field label={t('file_there')}>
                                 {(id) => (
                                     <Select
@@ -224,6 +258,33 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
                             </Field>
                         )}
                     </>
+                )}
+
+                {what === 'import' && data.links && !file && !source && (
+                    <Field label={t('link')} note={t('link_note')} trouble={link.trim() !== '' && !/^https?:\/\/[^\s]+$/i.test(link.trim()) ? t('link_wrong') : null}>
+                        {(id, note) => <Input id={id} aria-describedby={note} type='url' value={link} maxLength={2000} autoComplete='off' spellCheck={false} disabled={busy} dir='ltr' placeholder='https://example.com/world.zip' onChange={(event) => typed(event.currentTarget.value)} />}
+                    </Field>
+                )}
+
+                {what === 'pick' && (
+                    <fieldset className='worldx-choices'>
+                        <legend>{t('pick_which')}</legend>
+                        {choices.map((one) => (
+                            <label key={one} className='worldx-choice'>
+                                <input type='radio' name={`${form}-world`} checked={chosenWorld === one} disabled={busy} onChange={() => setChosenWorld(one)} />
+                                <span>
+                                    <strong>
+                                        <bdi dir='ltr'>{one.slice(one.lastIndexOf('/') + 1)}</bdi>
+                                    </strong>
+                                    {one.includes('/') && (
+                                        <small>
+                                            <bdi dir='ltr'>{one}</bdi>
+                                        </small>
+                                    )}
+                                </span>
+                            </label>
+                        ))}
+                    </fieldset>
                 )}
 
                 {naming && (
@@ -338,7 +399,7 @@ export function Ask({ question, server, data, onClose, onStarted }: Props) {
                     {t('cancel')}
                 </Button.Text>
                 <Button type='submit' form={form} className='worldx-plain' color={dangerous.includes(what) ? 'red' : undefined} disabled={!ready} isLoading={busy}>
-                    {t(`go.${word}`)}
+                    {t(`go.${what === 'import' && link.trim() !== '' ? 'link' : word}`)}
                 </Button>
             </Dialog.Footer>
         </Dialog>
