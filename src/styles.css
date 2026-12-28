@@ -732,3 +732,11 @@
         }
     }
 }
+
+/* Something to tick has to be seen on the dark look too: the panel draws its edge nearly in the colour of the page. */
+.worldx-check :is([role='checkbox'], input[type='checkbox']) {
+    border: 2px solid var(--muted-foreground) !important;
+}
+.worldx-check :is([role='checkbox'][aria-checked='true'], [role='checkbox'][data-state='checked'], input[type='checkbox']:checked) {
+    border-color: var(--primary) !important;
+}

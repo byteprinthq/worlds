@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- The box to tick before a world of a newer version is opened can be seen well on dark looks
+- At the bottom of the page stands whose work this is
+
 ## 1.1.0
 
 - World from a link: in "Upload a world", paste the address of a .zip or .tar.gz. The panel loads it and sends it to the server, and it becomes a world like an uploaded one, with the progress on the page and a Cancel button
