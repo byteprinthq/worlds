@@ -10,7 +10,6 @@ import { Settings } from './Settings';
 import { useWords } from './words';
 import { WorldCard } from './World';
 import { useStep } from './step';
-import Credit from './Credit';
 
 export interface Shared {
     server: string;
@@ -168,7 +167,6 @@ export default function Page() {
                     />
                 )}
             </div>
-            <Credit />
         </ServerContentBlock>
     );
 }

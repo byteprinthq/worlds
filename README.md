@@ -2,7 +2,7 @@
 
 The worlds of a Minecraft server: see them, switch, make, copy, upload, download and clean them up, without knowing folders.
 
-Made by [Zrzur](https://zrzur.com), part of [Byteprint](https://github.com/byteprinthq): extensions and a new look for Pterodactyl v2.
+Made by [Zrzur](https://zrzur.com), part of [Bloxent](https://github.com/bloxent): extensions and a new look for Pterodactyl v2.
 
 ![The Worlds page of a server with each world as a card](art/page.webp)
 
@@ -160,15 +160,15 @@ Under Admin, Extensions, Worlds: archive sizes, how long things are kept and the
 
 You need Pterodactyl v2.
 
-**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/byteprinthq/worlds/releases/latest). In the admin area open **Extensions**, press **Install**,
+**In the panel.** Download the `.pteroext` file of the [newest release](https://github.com/bloxent/worlds/releases/latest). In the admin area open **Extensions**, press **Install**,
 choose the file and tick **Enable after install**. For an update do the same with the newer file; the panel asks before it replaces the old one.
 
-**With one press.** Our free page [Byteprint](https://github.com/byteprinthq/byteprint#install) in the admin area lists all our extensions, installs and updates them, and goes back when
+**With one press.** Our page [Bloxent](https://github.com/bloxent/bloxent#install) in the admin area lists all our extensions, installs and updates them, and goes back when
 you do not like a version. You bring it into the panel once.
 
-**With one line.** [byp](https://github.com/byteprinthq/byteprint) is our free tool for the machine the panel runs on. It installs, updates and takes back:
+**With one line.** [blx](https://github.com/bloxent/bloxent) is our tool for the machine the panel runs on. It installs, updates and takes back:
 
-    byp install https://github.com/byteprinthq/worlds
+    blx install https://github.com/bloxent/worlds
 
 The panel's queue worker and its scheduler (cron) have to run, as Pterodactyl asks for anyway.
 
@@ -176,7 +176,7 @@ The page is there for servers whose startup command runs `java` or the Bedrock s
 
 ## With Plans
 
-With the extension [Plans](https://github.com/byteprinthq/plans) the owner of the panel decides per game and egg where this page is open, how many worlds a server may hold (new, copied, uploaded and brought back worlds count), how large an uploaded world archive may be and whether worlds can be downloaded from here. Worlds that exist stay. These are limits of this page, not of the files: SFTP and the file manager stay as the panel allows them, and a world that the extension Trash brings back is not counted again. `tests/plans.php` tries the limits with a stand-in.
+With the extension [Plans](https://github.com/bloxent/plans) the owner of the panel decides per game and egg where this page is open, how many worlds a server may hold (new, copied, uploaded and brought back worlds count), how large an uploaded world archive may be and whether worlds can be downloaded from here. Worlds that exist stay. These are limits of this page, not of the files: SFTP and the file manager stay as the panel allows them, and a world that the extension Trash brings back is not counted again. `tests/plans.php` tries the limits with a stand-in.
 
 ## Settings
 
@@ -246,17 +246,17 @@ was above the limit you chose. The regions around the spawn and those with chunk
 
 Uploads and downloads go straight between the browser and your node, as those of the file manager do.
 
-For a world from a link, the panel itself asks the address that was typed in, with the name `Byteprint-Worlds/1.1`. The file passes through the
+For a world from a link, the panel itself asks the address that was typed in, with the name `Bloxent-Worlds/1.1`. The file passes through the
 panel to the node. Two downloads run at once, further ones wait. The owner can turn this off in the settings of Worlds.
 
 ## Remove it
 
     php artisan worlds:forget
-    byp remove worlds
+    blx remove worlds
 
 The first line deletes what was kept in `.worlds`, the maps and the history. Bring back what you still want before. Worlds in their places are not touched. When parts of a world got stuck and may exist nowhere else, it
 lists them and stops; `--also-stuck` deletes them, too. If you
-leave it out while something is kept, the removal is refused and names the command. With nothing kept, `byp remove worlds` takes the tables along.
+leave it out while something is kept, the removal is refused and names the command. With nothing kept, `blx remove worlds` takes the tables along.
 
 ## Tests
 
@@ -277,11 +277,11 @@ as the name server of the panel, a name whose answer changes: the panel has to s
 
 ## Build it yourself
 
-    byp dev
+    blx dev
 
 ## Made by Zrzur
 
-This is part of [Byteprint](https://github.com/byteprinthq), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
+This is part of [Bloxent](https://github.com/bloxent), a volunteer project by [Zrzur](https://zrzur.com), the open-source group chat for friends and communities.
 Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zrzur).
 
 ## Licence
@@ -295,3 +295,5 @@ Questions and wishes: the issues here, or the [Zrzur server](https://zrzur.cc/zr
 - Parts that came from others keep their own licence. They are named in the file.
 
 The source is open to read; it is not "open source" in the sense of the Open Source Initiative, because of the third point.
+
+The line "Bloxent by Zrzur" has to stay visible. Where it is removed or hidden, the extensions of Bloxent stop until it is back. The panel, its servers and its files are not touched, and nothing is sent to us. Other changes to the code are allowed as the license says.

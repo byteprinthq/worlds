@@ -206,7 +206,7 @@ final class Fetch
         // The name is not looked up a second time, so it cannot change its mind in between.
         curl_setopt_array($handle, $address->pin($ip) + [
             CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_USERAGENT => 'Byteprint-Worlds/1.1',
+            CURLOPT_USERAGENT => 'Bloxent-Worlds/1.1',
             CURLOPT_HEADERFUNCTION => function (CurlHandle $handle, string $line) use ($ip): int {
                 // Looked at before anything of the answer is kept: should the pin ever not hold, nothing of it is used.
                 if (! Address::went($handle, $ip)) {
