@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+
+- Reading a large .zip takes next to no memory of the panel any more. On a panel with many extensions the background work could break off over one, and went on only minutes later
+
 ## 1.1.2
 
 - Byteprint is called Bloxent now, and its command `byp` is `blx`. Only the name changes: your settings and your data stay as they are

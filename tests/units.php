@@ -85,5 +85,9 @@ file_put_contents("$at/picture.png", Colours::png(str_split($look['picture'], Re
 $size = getimagesize("$at/picture.png"); $is('png', [Region::SIDE, Region::SIDE, 'image/png'], [$size[0], $size[1], $size['mime']]);
 
 if (is_file(__DIR__.'/units-files.php')) { require __DIR__.'/units-files.php'; }
+// The queue of a panel may take 128 MB, and with many extensions it holds 80 before it begins.
+exec(PHP_BINARY.' -d memory_limit=128M '.__DIR__.'/memory.php '.escapeshellarg(dirname((string) (new ReflectionClass(\Worlds\Entries::class))->getFileName())).' 2>&1', $memory, $ended);
+$is('a large zip in a queue that is nearly full: '.implode(' ', $memory), 0, $ended);
+
 echo $wrong ? "$wrong of $asked wrong\n" : "All $asked right\n";
 exit($wrong ? 1 : 0);
